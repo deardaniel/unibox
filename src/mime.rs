@@ -76,7 +76,7 @@ pub struct Attachment {
 /// What a file can safely be previewed as. The declared type is not trusted on its own: the
 /// bytes have to look right too, and only formats that cannot carry script are allowed
 /// (so no HTML and no SVG).
-fn preview_kind(name: &str, bytes: &[u8]) -> (&'static str, &'static str) {
+pub(crate) fn preview_kind(name: &str, bytes: &[u8]) -> (&'static str, &'static str) {
     let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
     let image = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         Some("image/png")
@@ -195,6 +195,11 @@ fn list_attachments(msg: &mail_parser::Message) -> Vec<Attachment> {
             Attachment { index, name, mime: mime_of(a), size: a.contents().len(), kind }
         })
         .collect()
+}
+
+/// The attachments of a raw message, as `summarize` lists them.
+pub fn attachments(raw: &[u8]) -> Vec<Attachment> {
+    MessageParser::default().parse(raw).map(|m| list_attachments(&m)).unwrap_or_default()
 }
 
 /// (content type to serve, bytes) for an attachment that can be previewed.

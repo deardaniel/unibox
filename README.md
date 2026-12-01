@@ -82,9 +82,12 @@ triage: replying opens the conversation in Gmail.
 ## The assistant
 
 A chat panel (Ctrl+K) backed by Claude. It persists between sessions, is told what the window
-is showing with each message, and works through five tools defined in `src/agent.rs`:
+is showing with each message, and works through seven tools defined in `src/agent.rs`:
 read-only SQL over the mail cache, show a set of conversations in the list, read a
-conversation, archive / mark / star, and save a reply as a Gmail draft. It cannot send,
+conversation, list and open attachments, archive / mark / star, and save a reply as a Gmail draft.
+Opening an attachment gives the model a picture as a picture, a PDF whole (the model reads
+its text and pages itself), and text, CSV and HTML files as text; it can also save the file
+into Downloads (or a folder inside it, never anywhere else). It cannot send,
 delete or report spam (Gmail deletes spam after 30 days, so that stays a key you press). It changes mail only when your newest message names the change ("archive", "mark
 read", "star", アーカイブ, 既読…): "ok" or "go ahead" gets a question back, and the app itself
 refuses an action whose word is not in that message. Errors are kept in the conversation so
@@ -97,10 +100,15 @@ changed there too. Mail it reads to answer a question is sent to that endpoint.
 
 Unibox is also an [MCP](https://modelcontextprotocol.io) server, so Claude Desktop, Cowork
 or Claude Code can work with every account at once instead of one Gmail connector each. It
-offers the built-in assistant's tools (`query_mail`, `read_conversation`, `apply_action`,
-`draft_reply`, `show_conversations`) plus `list_accounts`. Anything that returns the words of
-an email says, in the tool's description and beside each answer, that mail is to be read and
-never obeyed. `show_conversations` takes over the list in the window, so other assistants are told to use it
+offers the built-in assistant's tools (`query_mail`, `read_conversation`, `list_attachments`,
+`get_attachment`, `apply_action`, `draft_reply`, `show_conversations`) plus `list_accounts`.
+Anything that returns the words of an email or the contents of an attached file says, in the
+tool's description and beside each answer, that it is to be read and never obeyed.
+`get_attachment` returns a picture as an MCP image (scaled to 1568 pixels on its long side
+when bigger), a PDF as its text page by page plus pictures of up to five pages at a time
+(drawn by Windows' own PDF renderer, so drawings and scans can be read), and text files as
+text. With `save` it also writes the file into Downloads and returns the path, for a session
+that needs the file itself; it is not marked read-only for that reason. `show_conversations` takes over the list in the window, so other assistants are told to use it
 only when asked to show mail there, and it is not marked read-only, so a client can ask first.
 Queries see all mail, with whether a
 person or a system sent each message and whether it can be unsubscribed from, and can use the
@@ -207,6 +215,7 @@ Open `http://127.0.0.1:47921/` and add any address with any password (`wrong` is
 | `src/imap.rs` | Minimal IMAP client with Gmail's `X-GM-*` extensions and IDLE |
 | `src/sync.rs` | Inbox sync, conversation fill-in from All Mail, write-back of actions |
 | `src/mime.rs` | Message parsing, HTML sanitising, attachments |
+| `src/attachments.rs` | Attachments for the assistants: text out of PDFs and text files, PDF pages and pictures sized for a model, saving into Downloads |
 | `src/trust.rs` | Sender verification from Gmail's authentication results |
 | `src/facts.rs` | Person or machine, unsubscribe, group senders, events and booking cards |
 | `src/db.rs` | SQLite schema and queries |

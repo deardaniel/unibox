@@ -20,6 +20,8 @@ tokio-stream = { version = "0.1", features = ["sync"] }
 # the assistant's HTTPS calls to the Claude API
 ureq = { version = "2", features = ["json"] }
 webpki-roots = "0.26"
+# the text of PDF attachments, for the assistants
+pdf-extract = "0.12"
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
@@ -29,8 +31,9 @@ wry = "0.57"
 # only to ask WebView2 to empty its cache; the same versions wry itself uses
 webview2-com = "0.39"
 windows-core = "0.62"
-# toasts (WinRT notifications) and the registry entry that names the app in them
-windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_System_Registry"] }
+# toasts (WinRT notifications) and the registry entry that names the app in them; drawing PDF
+# pages and scaling pictures for the assistants (attachments.rs)
+windows = { version = "0.62", features = ["Data_Pdf", "Data_Xml_Dom", "Foundation", "Graphics_Imaging", "Storage_Streams", "UI_Notifications", "Win32_System_Registry"] }
 
 [profile.release]
 opt-level = 2

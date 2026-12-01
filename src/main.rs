@@ -2,6 +2,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod agent;
+mod attachments;
 mod db;
 mod doctor;
 mod imap;
@@ -621,25 +622,7 @@ async fn save_attachment(State(app): State<Arc<App>>, Path((id, index)): Path<(i
         let Some((name, _, bytes)) = app.db.raw_body(id)?.and_then(|raw| mime::attachment(&raw, index)) else {
             return Ok(None);
         };
-        let dir = dirs::download_dir().ok_or_else(|| anyhow::anyhow!("no Downloads folder"))?;
-        // Keep only a plain file name: no folders, no characters Windows rejects.
-        let clean: String = name
-            .chars()
-            .map(|c| if c.is_control() || "\\/:*?\"<>|".contains(c) { '_' } else { c })
-            .collect();
-        let clean = clean.trim_matches(|c| c == '.' || c == ' ').to_string();
-        let clean = if clean.is_empty() { "attachment".to_string() } else { clean };
-        let (stem, ext) = match clean.rsplit_once('.') {
-            Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")),
-            _ => (clean.clone(), String::new()),
-        };
-        let mut path = dir.join(&clean);
-        let mut n = 1;
-        while path.exists() {
-            path = dir.join(format!("{stem} ({n}){ext}"));
-            n += 1;
-        }
-        std::fs::write(&path, bytes)?;
+        let path = attachments::save_into(&attachments::downloads(None)?, &name, &bytes)?;
         #[cfg(windows)]
         {
             let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", path.display())).spawn();
