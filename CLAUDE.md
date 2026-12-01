@@ -1,7 +1,10 @@
 # Working on Unibox
 
-Build, test and install with `./build.sh`, `PATH="$HOME/.cargo/bin:$PATH" cargo test` and
-`./install.sh` (see README). Commit each logical change separately and push before installing.
+**Read `DEVELOPING.md` first.** Building, pushing and installing only work inside WSL on
+Daniel's PC: GitHub access and the Rust toolchain are there, not on Windows or in a cloud
+container. In short: `./build.sh`, `PATH="$HOME/.cargo/bin:$PATH" cargo test`, `./install.sh`,
+then start the app with PowerShell `Start-Process`. Commit each logical change separately and
+push before installing.
 
 ## Design
 

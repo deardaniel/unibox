@@ -155,6 +155,9 @@ the same for cached message pages.
 
 ## Build and install
 
+`DEVELOPING.md` has the full guide: where each step can run, pushing, the toolchain,
+installing and starting the app.
+
 Everything is built from WSL and cross-compiled for Windows. It expects, in the home
 directory and not necessarily on `PATH` (the scripts add them):
 
@@ -215,3 +218,4 @@ Open `http://127.0.0.1:47921/` and add any address with any password (`wrong` is
 | `ui/` | The interface (plain HTML/CSS/JS, embedded in the binary); `i18n.js` holds the translations |
 | `tests/` | The pretend Gmail and Claude servers |
 | `DESIGN.md` | The design system: principles, tokens, components, and the checklist for interface changes |
+| `DEVELOPING.md` | How to build, push and install: what works from WSL, Windows and a cloud container |
