@@ -32,6 +32,32 @@ def png(w, h, rgb):
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
 
 
+def pdf(*pages):
+    """A PDF with one page of text per argument, with a correct cross-reference table, so the
+    assistants' get_attachment has real text and pages to read."""
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [%s] /Count %d >>" % (" ".join(f"{3 + 2 * i} 0 R" for i in range(len(pages))), len(pages)),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    font = 3 + 2 * len(pages)
+    body = []
+    for i, text in enumerate(pages):
+        stream = f"BT /F1 18 Tf 72 720 Td ({text}) Tj ET"
+        body.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents {4 + 2 * i} 0 R "
+                    f"/Resources << /Font << /F1 {font} 0 R >> >> >>")
+        body.append(f"<< /Length {len(stream)} >>\nstream\n{stream}\nendstream")
+    objs = objs[:2] + body + [objs[2]]
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for n, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += f"{n} 0 obj\n{o}\nendobj\n".encode()
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    out += "".join(f"{at:010} 00000 n \n" for at in offsets).encode()
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return out
+
+
 PNG = png(64, 32, (230, 120, 40))
 LOCK = threading.Lock()
 
@@ -117,7 +143,7 @@ def mailbox(owner):
         add(2, 5, frm="Build Bot <ci@example.com>", subject="[ci] main is green", text="All 412 tests passed.", seen=True)
         add(3, 30, frm="HR <hr@example.com>", subject="Benefits enrolment closes soon", seen=True,
             html="<h2 style='color:#0a5'>Open enrolment</h2><p>Closes on the 20th.</p>",
-            attach=("benefits-2027.pdf", b"%PDF-1.4 fake benefits"))
+            attach=("benefits-2027.pdf", pdf("Open enrolment 2027", "Dental and vision", "Closes on the 20th")))
         for i in range(8):
             add(10 + i, 40 + i * 9, frm=f"Jira <jira{i}@example.com>", subject=f"[OPS-{410 + i}] Ticket updated",
                 text=f"Ticket OPS-{410 + i} moved to In Review.", seen=i > 1)
@@ -147,7 +173,7 @@ def mailbox(owner):
     add(3, 6, frm="=?utf-8?b?44Os44K044K544Kv44O844Or?= <lego@example.jp>", subject="来週のレッスンについて",
         text="来週土曜日のレッスンは14:05からです。", starred=True)
     add(4, 26, frm="Billing <billing@example.com>", subject="Your invoice for October", seen=True,
-        html="<p>Your invoice is attached.</p>", attach=("invoice-2026-10.pdf", b"%PDF-1.4 fake invoice"),
+        html="<p>Your invoice is attached.</p>", attach=("invoice-2026-10.pdf", pdf("Invoice 2026-10: total 39.98")),
         extra=[("receipt.png", png(3000, 4000, (60, 140, 220)), ("image", "png")),
                ("items.csv", b"item,qty,price\nwidget,2,19.99\n<script>alert(1)</script>,1,0\n", ("text", "csv")),
                ("archive.zip", b"PK\x03\x04 not really", ("application", "zip"))])
